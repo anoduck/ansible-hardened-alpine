@@ -1,0 +1,321 @@
+---
+# ============================================================================
+# hardened-alpine.yml — Ansible playbook for a hardened Alpine Linux host
+# ============================================================================
+# Configures:
+#   * System updates via apk
+#   * zsh as the default shell (+ hardened ~/.zshrc)
+#   * chronyd for NTP time synchronisation
+#   * Hardened OpenSSH server
+#   * Kernel sysctl hardening
+#   * Host firewall via awall (Alpine Wall) on iptables/ip6tables
+#
+# Inventory example (inventory.ini):
+#
+#   [alpine]
+#   alpine-host ansible_host=192.0.2.10 ansible_user=alpine
+#
+# Run:
+#   ansible-playbook -i inventory.ini hardened-alpine.yml
+#
+# Requirements:
+#   * community.general collection (for the apk module):
+#       ansible-galaxy collection install community.general
+#   * Ansible connects over SSH — make sure your pubkey is in
+#     authorized_keys BEFORE this playbook disables password auth!
+# ============================================================================
+
+- name: Harden Alpine Linux host
+  hosts: alpine
+  become: true
+  gather_facts: true
+
+  vars:
+    # ------------------------------------------------------------------ SSH --
+    ssh_port: 22
+    ssh_permit_root_login: "prohibit-password"   # no | prohibit-password | yes
+
+    # Modern OpenSSH defaults are sane; uncomment these to pin them.
+    # ssh_ciphers: "chacha20-poly1305@openssh.com,aes256-gcm@openssh.com,aes256-ctr"
+    # ssh_macs: "hmac-sha2-512-etm@openssh.com,hmac-sha2-256-etm@openssh.com"
+    # ssh_kex_algorithms: "curve25519-sha256,curve25519-sha256@libssh.org,diffie-hellman-group16-sha512"
+
+    # -------------------------------------------------------------- shell --
+    zsh_users:
+      - root
+
+    # ------------------------------------------------------------- chrony --
+    chrony_servers:
+      - "0.pool.ntp.org iburst"
+      - "1.pool.ntp.org iburst"
+      - "2.pool.ntp.org iburst"
+      - "3.pool.ntp.org iburst"
+
+    # ----------------------------------------------------------- firewall --
+    # WAN-facing interface for the awall policy (defaults to the interface
+    # used for the default route).
+    awall_wan_iface: "{{ ansible_default_ipv4.interface | default('eth0') }}"
+    # Extra inbound TCP ports to allow, e.g. [80, 443]
+    firewall_allowed_tcp_ports: []
+
+    # ------------------------------------------------------------ sysctl --
+    hardening_sysctl:
+      net.ipv4.ip_forward: 0
+      net.ipv4.conf.all.accept_redirects: 0
+      net.ipv4.conf.default.accept_redirects: 0
+      net.ipv4.conf.all.send_redirects: 0
+      net.ipv4.conf.all.accept_source_route: 0
+      net.ipv4.conf.default.accept_source_route: 0
+      net.ipv4.conf.all.log_martians: 1
+      net.ipv4.icmp_echo_ignore_broadcasts: 1
+      net.ipv4.tcp_syncookies: 1
+      net.ipv6.conf.all.accept_redirects: 0
+      net.ipv6.conf.default.accept_redirects: 0
+      kernel.kptr_restrict: 2
+      kernel.dmesg_restrict: 1
+      fs.protected_symlinks: 1
+      fs.protected_hardlinks: 1
+      fs.protected_fifos: 1
+      fs.protected_regular: 2
+
+  # ==========================================================================
+  # 1. Updates + packages
+  # ==========================================================================
+  tasks:
+    - name: Update apk cache and upgrade all packages
+      community.general.apk:
+        update_cache: true
+        upgrade: true
+      tags: ["updates"]
+
+    - name: Install baseline packages
+      community.general.apk:
+        name:
+          - zsh
+          - chrony
+          - openssh
+          - awall
+          - iptables
+          - ip6tables
+        state: present
+      tags: ["packages"]
+
+  # ==========================================================================
+  # 2. Kernel sysctl hardening
+  # ==========================================================================
+    - name: Deploy sysctl hardening file
+      ansible.builtin.copy:
+        dest: /etc/sysctl.d/99-hardening.conf
+        mode: "0644"
+        content: |
+          # Managed by Ansible — kernel/host hardening
+          {% for key, value in hardening_sysctl.items() %}
+          {{ key }} = {{ value }}
+          {% endfor %}
+        owner: root
+        group: root
+      notify: Apply sysctl hardening
+      tags: ["sysctl"]
+
+  # ==========================================================================
+  # 3. chronyd (NTP)
+  # ==========================================================================
+    - name: Configure chrony
+      ansible.builtin.copy:
+        dest: /etc/chrony/chrony.conf
+        mode: "0644"
+        owner: root
+        group: root
+        content: |
+          # Managed by Ansible
+          {% for s in chrony_servers %}
+          pool {{ s }}
+          {% endfor %}
+
+          driftfile /var/lib/chrony/chrony.drift
+          makestep 1.0 3
+          rtcsync
+          logdir /var/log/chrony
+      notify: Restart chronyd
+      tags: ["chrony"]
+
+    - name: Enable and start chronyd
+      ansible.builtin.service:
+        name: chronyd
+        state: started
+        enabled: true
+      tags: ["chrony"]
+
+  # ==========================================================================
+  # 4. zsh
+  # ==========================================================================
+    - name: Set zsh as default shell for managed users
+      ansible.builtin.user:
+        name: "{{ item }}"
+        shell: /bin/zsh
+      loop: "{{ zsh_users }}"
+      tags: ["zsh"]
+
+    - name: Deploy hardened .zshrc for existing users
+      ansible.builtin.copy:
+        dest: "{{ '/root' if item == 'root' else '/home/' + item }}/.zshrc"
+        mode: "0600"
+        owner: "{{ item }}"
+        group: "{{ item }}"
+        content: |
+          # Managed by Ansible
+          umask 077
+
+          HISTFILE="$HOME/.zsh_history"
+          HISTSIZE=50000
+          SAVEHIST=50000
+          setopt SHARE_HISTORY HIST_IGNORE_DUPS HIST_REDUCE_BLANKS
+          setopt AUTO_CD INTERACTIVE_COMMENTS
+
+          bindkey -e
+          autoload -Uz compinit && compinit
+          PS1='%n@%m:%~ %# '
+
+          alias ls='ls --color=auto'
+          alias ll='ls -lah'
+          alias grep='grep --color=auto'
+      loop: "{{ zsh_users }}"
+      tags: ["zsh"]
+
+    - name: Deploy .zshrc skeleton for future users
+      ansible.builtin.copy:
+        dest: /etc/skel/.zshrc
+        mode: "0644"
+        owner: root
+        group: root
+        content: |
+          # Managed by Ansible
+          umask 077
+          HISTFILE="$HOME/.zsh_history"
+          HISTSIZE=50000
+          SAVEHIST=50000
+          setopt SHARE_HISTORY HIST_IGNORE_DUPS HIST_REDUCE_BLANKS
+          bindkey -e
+          autoload -Uz compinit && compinit
+          PS1='%n@%m:%~ %# '
+          alias ls='ls --color=auto'
+          alias ll='ls -lah'
+      tags: ["zsh"]
+
+  # ==========================================================================
+  # 5. OpenSSH hardening
+  # ==========================================================================
+    - name: Enable and start sshd
+      ansible.builtin.service:
+        name: sshd
+        state: started
+        enabled: true
+      tags: ["ssh"]
+
+    # sshd_config uses "first match wins" semantics, so we PREPEND our block
+    # to guarantee it overrides any packaged defaults. The block is validated
+    # with `sshd -t` before it is ever written to disk.
+    - name: Apply SSH daemon hardening
+      ansible.builtin.blockinfile:
+        path: /etc/ssh/sshd_config
+        insertbefore: BOF
+        marker: "# {mark} ANSIBLE MANAGED SSH HARDENING"
+        validate: /usr/sbin/sshd -t -f %s
+        backup: true
+        block: |
+          Port {{ ssh_port }}
+          PermitRootLogin {{ ssh_permit_root_login }}
+          PasswordAuthentication no
+          KbdInteractiveAuthentication no
+          PubkeyAuthentication yes
+          EmptyPasswords no
+          X11Forwarding no
+          AllowAgentForwarding no
+          AllowTcpForwarding no
+          PermitTunnel no
+          GatewayPorts no
+          MaxAuthTries 3
+          LoginGraceTime 30
+          ClientAliveInterval 300
+          ClientAliveCountMax 2
+          IgnoreRhosts yes
+          HostbasedAuthentication no
+          UseDNS no
+          {% if ssh_ciphers is defined %}
+          Ciphers {{ ssh_ciphers }}
+          {% endif %}
+          {% if ssh_macs is defined %}
+          MACs {{ ssh_macs }}
+          {% endif %}
+          {% if ssh_kex_algorithms is defined %}
+          KexAlgorithms {{ ssh_kex_algorithms }}
+          {% endif %}
+      notify: Restart sshd
+      tags: ["ssh"]
+
+  # ==========================================================================
+  # 6. Firewall — awall (Alpine Wall)
+  # ==========================================================================
+    # Once activated, awall DROPs all inbound traffic on the WAN zone except
+    # what is explicitly accepted here (loopback and established/related
+    # connections are handled automatically by awall). Outbound traffic
+    # remains allowed.
+    - name: Create awall base policy
+      ansible.builtin.copy:
+        dest: /etc/awall/optional/00-ansible-base.json
+        mode: "0644"
+        owner: root
+        group: root
+        content: |
+          {
+            "description": "Ansible-managed base host firewall",
+            "zone": {
+              "wan": { "iface": "{{ awall_wan_iface }}" }
+            },
+            "policy": [
+              { "in": "wan", "action": "accept", "proto": "icmp" },
+              { "in": "wan", "action": "accept", "proto": "tcp", "port": [{{ ([ssh_port] + firewall_allowed_tcp_ports) | join(', ') }}] }
+            ]
+          }
+      register: awall_policy_file
+      tags: ["firewall"]
+
+    - name: Enable the awall base policy
+      ansible.builtin.command: awall enable 00-ansible-base
+      register: awall_enable
+      changed_when: awall_enable.stdout | default('') | length > 0
+      tags: ["firewall"]
+
+    # `--force` skips the interactive confirmation AND the safety timer, so
+    # this can run non-interactively. If you are doing this for the first
+    # time on a remote host, consider running `awall activate` manually first
+    # (it auto-reverts after 5 minutes if you lock yourself out) — or just
+    # double-check ssh_port and firewall_allowed_tcp_ports above.
+    - name: Activate the firewall
+      ansible.builtin.command: awall activate --force
+      when: awall_policy_file is changed or awall_enable is changed
+      tags: ["firewall"]
+      # Boot persistence: awall stores the active policy under /etc/awall
+      # and reloads it at boot via its OpenRC integration. If your awall
+      # version ships /etc/init.d/awall, additionally run:
+      #   rc-update add awall default
+
+  # ==========================================================================
+  # Handlers
+  # ==========================================================================
+  handlers:
+    - name: Apply sysctl hardening
+      ansible.builtin.command: sysctl --system
+
+    - name: Restart chronyd
+      ansible.builtin.service:
+        name: chronyd
+        state: restarted
+
+    - name: Restart sshd
+      ansible.builtin.service:
+        name: sshd
+        state: restarted
+
+    - name: Activate firewall
+      ansible.builtin.command: awall activate --force
