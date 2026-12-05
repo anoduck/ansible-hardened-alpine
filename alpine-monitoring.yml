@@ -114,7 +114,7 @@
       fs.protected_regular: 2
 
     # --------------------------------------------------------- monitoring --
-    node_exporter_package: node-exporter    # verify name for your release
+    node_exporter_package: prometheus-node-exporter    # verify name for your release
     alertmanager_package: alertmanager      # verify name for your release
     prometheus_port: 9090
     alertmanager_port: 9093
@@ -159,9 +159,9 @@
     # out. Grafana lives in community, so enable it first — must run BEFORE
     # package installation and before the cache upgrade.
     - name: Enable the community repository
-      community.general.apk_repository:
-        repository: "{{ alpine_mirror }}/{{ alpine_release }}/community"
-        state: present
+      ansible.builtin.lineinfile:
+        path: /etc/apk/repositories
+        line: "{{ alpine_mirror }}/{{ alpine_release }}/community"
       tags: ["repos"]
 
     - name: Update apk cache and upgrade all packages
@@ -321,6 +321,15 @@
           IgnoreRhosts yes
           HostbasedAuthentication no
           UseDNS no
+          {% if ssh_ciphers is defined %}
+          Ciphers {{ ssh_ciphers }}
+          {% endif %}
+          {% if ssh_macs is defined %}
+          MACs {{ ssh_macs }}
+          {% endif %}
+          {% if ssh_kex_algorithms is defined %}
+          KexAlgorithms {{ ssh_kex_algorithms }}
+          {% endif %}
       notify: Restart sshd
       tags: ["ssh"]
 
@@ -335,8 +344,8 @@
       ansible.builtin.copy:
         dest: /etc/alertmanager/alertmanager.yml
         mode: "0640"
-        owner: root
-        group: alertmanager
+        owner: prometheus
+        group: prometheus
         content: |
           # Managed by Ansible
           global:
@@ -495,8 +504,8 @@
         group: root
         content: |
           # Managed by Ansible
-          NODE_EXPORTER_OPTS="--web.listen-address={{ node_exporter_web_listen }}"
-      failed_when: false
+          ARGS="--web.listen-address={{ node_exporter_web_listen }}"
+      notify: Restart node-exporter
       tags: ["node_exporter"]
 
     - name: Enable and start node_exporter
@@ -517,14 +526,14 @@
         owner: root
         group: grafana
       loop:
-        - /etc/grafana/provisioning/datasources
-        - /etc/grafana/provisioning/dashboards
+        - /var/lib/grafana/provisioning/datasources
+        - /var/lib/grafana/provisioning/dashboards
         - /var/lib/grafana/dashboards
       tags: ["grafana"]
 
     - name: Provision Prometheus datasource
       ansible.builtin.copy:
-        dest: /etc/grafana/provisioning/datasources/prometheus.yaml
+        dest: /var/lib/grafana/provisioning/datasources/prometheus.yaml
         mode: "0644"
         owner: root
         group: grafana
@@ -544,7 +553,7 @@
 
     - name: Provision dashboard provider
       ansible.builtin.copy:
-        dest: /etc/grafana/provisioning/dashboards/ansible.yaml
+        dest: /var/lib/grafana/provisioning/dashboards/ansible.yaml
         mode: "0644"
         owner: root
         group: grafana
@@ -806,12 +815,24 @@
       when: awall_policy_file is changed or awall_enable is changed
       tags: ["firewall"]
 
+    - name: Load firewall rules at boot
+      ansible.builtin.service:
+        name: "{{ item }}"
+        enabled: true
+        state: started
+        runlevel: default
+      loop:
+        - iptables
+        - ip6tables
+      tags: ["firewall"]
+
   # ==========================================================================
   # Handlers
   # ==========================================================================
   handlers:
     - name: Apply sysctl hardening
-      ansible.builtin.command: sysctl --system
+      ansible.builtin.command: sysctl -p /etc/sysctl.d/99-hardening.conf
+      changed_when: true
 
     - name: Restart chronyd
       ansible.builtin.service:
@@ -821,6 +842,11 @@
     - name: Restart sshd
       ansible.builtin.service:
         name: sshd
+        state: restarted
+
+    - name: Restart node-exporter
+      ansible.builtin.service:
+        name: node-exporter
         state: restarted
 
     - name: Restart alertmanager

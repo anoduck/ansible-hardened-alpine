@@ -262,7 +262,8 @@ Both playbooks are idempotent: re-running produces no changes when the host alre
 - **Firewall didn't survive reboot** — ensure the awall OpenRC service is registered: `rc-update add awall default` on the host. Most awall versions restore the active policy at boot from `/etc/awall`.
 - **Package names differ between releases** — `node-exporter`, `alertmanager` and friends occasionally get renamed; verify with `apk search` and adjust the `*_package` vars.
 - **chrony file paths** — configuration assumes the standard Alpine layout (`/etc/chrony/chrony.conf`); verify with `apk info -L chrony` if your release differs.
-- **sshd restart fails** — the blockfile is validated with `sshd -t` before writing, so a failed restart usually indicates an unsupported directive for your OpenSSH version; check `journalctl`/`/var/log/messages` and the `.bak` file `blockinfile` leaves behind.
+- **sshd restart fails** — the blockfile is validated with `sshd -t` before writing, so a failed restart usually
+  indicates an unsupported directive for your OpenSSH version; check `tail /var/log/messages` and the `.bak` file `blockinfile` leaves behind.
 - **Alerts not arriving** — validate both configs with `amtool`/`promtool` (above), confirm the SMTP credentials work from the host, and remember Alertmanager/port 9093 stays internal by design; watch `/var/log/messages` for Alertmanager send failures.
 
 ## License
