@@ -27,4 +27,4 @@ jobs:
           done
 
       - name: Lint
-        run: ansible-lint hardened-alpine.yml alpine-monitoring.yml
+        run: ansible-lint hardened-alpine.yml alpine-monitoring.yml harden.yml

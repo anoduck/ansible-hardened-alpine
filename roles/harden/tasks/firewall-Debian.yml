@@ -1,0 +1,38 @@
+---
+- name: Write nftables ruleset
+  ansible.builtin.copy:
+    dest: /etc/nftables.conf
+    mode: "0644"
+    owner: root
+    group: root
+    validate: nft -c -f %s
+    content: |
+      #!/usr/sbin/nft -f
+      # Managed by Ansible
+      flush ruleset
+
+      table inet filter {
+        chain input {
+          type filter hook input priority 0; policy drop;
+          ct state established,related accept
+          ct state invalid drop
+          iif "lo" accept
+          meta l4proto { icmp, ipv6-icmp } accept
+          tcp dport { {{ ([harden_ssh_port] + harden_firewall_allowed_tcp_ports) | join(', ') }} } accept
+        }
+        chain forward {
+          type filter hook forward priority 0; policy drop;
+        }
+        chain output {
+          type filter hook output priority 0; policy accept;
+        }
+      }
+  notify: Reload nftables
+  tags: ["firewall"]
+
+- name: Enable and start nftables
+  ansible.builtin.service:
+    name: nftables
+    state: started
+    enabled: true
+  tags: ["firewall"]

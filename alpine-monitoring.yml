@@ -308,7 +308,7 @@
           PasswordAuthentication no
           KbdInteractiveAuthentication no
           PubkeyAuthentication yes
-          EmptyPasswords no
+          PermitEmptyPasswords no
           X11Forwarding no
           AllowAgentForwarding no
           AllowTcpForwarding no

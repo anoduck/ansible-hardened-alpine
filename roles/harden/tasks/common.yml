@@ -12,7 +12,7 @@
     mode: "0644"
     content: |
       # Managed by Ansible — kernel/host hardening
-      {% for key, value in hardening_sysctl.items() %}
+      {% for key, value in harden_hardening_sysctl.items() %}
       {{ key }} = {{ value }}
       {% endfor %}
     owner: root
@@ -28,7 +28,7 @@
     group: root
     content: |
       # Managed by Ansible
-      {% for s in chrony_servers %}
+      {% for s in harden_chrony_servers %}
       pool {{ s }}
       {% endfor %}
 
@@ -36,20 +36,20 @@
       makestep 1.0 3
       rtcsync
       logdir /var/log/chrony
-  notify: Restart chronyd
+  notify: Restart chrony
   tags: ["chrony"]
 
 - name: Enable and start chronyd
   ansible.builtin.service:
-    name: chronyd
+    name: {{ harden_chrony_service }}
     state: started
     enabled: true
   tags: ["chrony"]
 - name: Set zsh as default shell for managed users
   ansible.builtin.user:
     name: "{{ item }}"
-    shell: /bin/zsh
-  loop: "{{ zsh_users }}"
+    shell: {{ harden_zsh_path }}
+  loop: "{{ harden_zsh_users }}"
   tags: ["zsh"]
 
 - name: Deploy hardened .zshrc for existing users
@@ -75,7 +75,7 @@
       alias ls='ls --color=auto'
       alias ll='ls -lah'
       alias grep='grep --color=auto'
-  loop: "{{ zsh_users }}"
+  loop: "{{ harden_zsh_users }}"
   tags: ["zsh"]
 
 - name: Deploy .zshrc skeleton for future users
@@ -100,7 +100,7 @@
 
 - name: Enable and start sshd
   ansible.builtin.service:
-    name: sshd
+    name: {{ harden_ssh_service }}
     state: started
     enabled: true
   tags: ["ssh"]
@@ -116,12 +116,12 @@
     validate: /usr/sbin/sshd -t -f %s
     backup: true
     block: |
-      Port {{ ssh_port }}
-      PermitRootLogin {{ ssh_permit_root_login }}
+      Port {{ harden_ssh_port }}
+      PermitRootLogin {{ harden_ssh_permit_root_login }}
       PasswordAuthentication no
       KbdInteractiveAuthentication no
       PubkeyAuthentication yes
-      EmptyPasswords no
+      PermitEmptyPasswords no
       X11Forwarding no
       AllowAgentForwarding no
       AllowTcpForwarding no
@@ -135,13 +135,13 @@
       HostbasedAuthentication no
       UseDNS no
       {% if ssh_ciphers is defined %}
-      Ciphers {{ ssh_ciphers }}
+      Ciphers {{ harden_ssh_ciphers }}
       {% endif %}
       {% if ssh_macs is defined %}
-      MACs {{ ssh_macs }}
+      MACs {{ harden_ssh_macs }}
       {% endif %}
       {% if ssh_kex_algorithms is defined %}
-      KexAlgorithms {{ ssh_kex_algorithms }}
+      KexAlgorithms {{ harden_ssh_kex_algorithms }}
       {% endif %}
   notify: Restart sshd
   tags: ["ssh"]

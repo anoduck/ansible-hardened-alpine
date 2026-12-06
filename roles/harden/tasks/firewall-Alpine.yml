@@ -1,0 +1,41 @@
+---
+
+# Once activated, awall DROPs all inbound traffic on the WAN zone except
+# what is explicitly accepted here (loopback and established/related
+# connections are handled automatically by awall). Outbound traffic
+# remains allowed.
+- name: Create awall base policy
+  ansible.builtin.copy:
+    dest: /etc/awall/optional/00-ansible-base.json
+    mode: "0644"
+    owner: root
+    group: root
+    content: |
+      {
+        "description": "Ansible-managed base host firewall",
+        "zone": {
+          "wan": { "iface": "{{ harden_awall_wan_iface }}" }
+        },
+        "policy": [
+          { "in": "wan", "action": "accept", "proto": "icmp" },
+          { "in": "wan", "action": "accept", "proto": "tcp", "port": [{{ ([harden_ssh_port] + harden_firewall_allowed_tcp_ports) | join(', ') }}] }
+        ]
+      }
+  register: harden_awall_policy_file
+  tags: ["firewall"]
+
+- name: Enable the awall base policy
+  ansible.builtin.command: awall enable 00-ansible-base
+  register: harden_awall_enable
+  changed_when: harden_awall_enable.stdout | default('') | length > 0
+  tags: ["firewall"]
+
+## Keep toward the End
+- name: Load firewall rules at boot
+  ansible.builtin.service:
+    name: "{{ item }}"
+    enabled: true
+    state: started
+    runlevel: default
+  loop: "{{ harden_firewall_services }}"
+  tags: ["firewall"]
