@@ -305,7 +305,7 @@
   # ==========================================================================
   handlers:
     - name: Apply sysctl hardening
-      ansible.builtin.command: sysctl --system
+      ansible.builtin.command: sysctl -p /etc/sysctl.d/99-hardening.conf
 
     - name: Restart chronyd
       ansible.builtin.service:

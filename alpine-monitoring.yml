@@ -1,6 +1,6 @@
 ---
 # ============================================================================
-# hardened-alpine-monitoring.yml
+# alpine-monitoring.yml
 # ============================================================================
 # Built on hardened-alpine.yml as a template. Same hardening baseline
 # (updates, sysctl, chronyd, zsh, SSH, awall) PLUS a monitoring stack:
@@ -25,7 +25,7 @@
 #   alpine-host ansible_host=192.0.2.10 ansible_user=alpine
 #
 # Run:
-#   ansible-playbook -i inventory.ini hardened-alpine-monitoring.yml
+#   ansible-playbook -i inventory.ini alpine-monitoring.yml
 #
 # Requirements:
 #   * community.general collection (apk, apk_repository + ini_file modules)
@@ -355,8 +355,8 @@
             smtp_auth_password: "{{ smtp_auth_password }}"
 
           route:
-            receiver: team
-            group_by: ["instance", "job"]
+            receiver: default
+            group_by: ["alertname"]
             group_wait: {{ alert_group_wait }}
             group_interval: {{ alert_group_interval }}
             repeat_interval: {{ alert_repeat_interval }}
@@ -369,6 +369,7 @@
                 - to: "{{ alert_email_to }}"
                   headers:
                     Subject: '[ALPINE-MON] {{ "{{" }} .GroupLabels.alertname {{ "}}" }} — {{ "{{" }} .CommonAnnotations.summary {{ "}}" }}'
+                  send_resolved: true
               webhook_configs:
                 - url: "{{ webhook_url }}"
                   send_resolved: true
@@ -378,12 +379,6 @@
           #   - receiver: pagerduty-bridge
           #     matchers: [ severity = "page" ]
 
-          inhibit_rules:
-            # If the whole instance is down, don't also spam per-job alerts
-            # about it (node/prometheus/grafana all read "down").
-            - source_matchers: [ alertname = "InstanceDown" ]
-              target_matchers: [ severity = "critical" ]
-              equal: ["instance"]
       no_log: true   # smtp_auth_password is inlined into the template
       notify: Restart alertmanager
       tags: ["alerting"]
@@ -428,7 +423,7 @@
                     {{ alert_for_duration }}.
 
                 - alert: ScrapeErrorsIncreasing
-                  expr: increase(scrape_samples_scraped_total[10m]) == 0 and up == 1
+                  expr: up == 1 and scrape_samples_scraped == 0
                   for: 10m
                   labels:
                     severity: warning
@@ -863,6 +858,3 @@
       ansible.builtin.service:
         name: grafana
         state: restarted
-
-    - name: Activate firewall
-      ansible.builtin.command: awall activate --force
