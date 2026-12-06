@@ -616,7 +616,7 @@
                 "id": 4, "type": "timeseries", "title": "Disk usage (%) — non-tmpfs",
                 "gridPos": { "x": 12, "y": 8, "w": 12, "h": 8 },
                 "datasource": { "type": "prometheus", "uid": "prometheus" },
-                "targets": [{ "refId": "A", "expr": "100 * (1 - node_filesystem_avail_bytes{fstype!~\"tmpfs|overlay|squashfs\"} / node_filesystem_size_bytes{fstype!~\"tmpfs|overlay|squashfs\"})", "legendFormat": "{{`{{mountpoint}}`}}" }],
+                "targets": [{ "refId": "A", "expr": "100 * (1 - node_filesystem_avail_bytes{fstype!~\"tmpfs|overlay|squashfs\"} / node_filesystem_size_bytes{fstype!~\"tmpfs|overlay|squashfs\"})", "legendFormat": "{{ '{{device}}' }}" }],
                 "fieldConfig": { "defaults": { "unit": "percent", "max": 100 }, "overrides": [] }
               },
               {
@@ -624,8 +624,8 @@
                 "gridPos": { "x": 0, "y": 16, "w": 24, "h": 8 },
                 "datasource": { "type": "prometheus", "uid": "prometheus" },
                 "targets": [
-                  { "refId": "A", "expr": "rate(node_disk_read_bytes_total[5m])", "legendFormat": "read {{`{{device}}`}}" },
-                  { "refId": "B", "expr": "rate(node_disk_written_bytes_total[5m])", "legendFormat": "write {{`{{device}}`}}" }
+                  { "refId": "A", "expr": "rate(node_disk_read_bytes_total[5m])", "legendFormat": "read {{ '{{device}}' }}" },
+                  { "refId": "B", "expr": "rate(node_disk_written_bytes_total[5m])", "legendFormat": "write {{ '{{device}}' }}" }
                 ],
                 "fieldConfig": { "defaults": { "unit": "Bps" }, "overrides": [] }
               }
@@ -657,14 +657,14 @@
                 "id": 1, "type": "timeseries", "title": "Inbound traffic (bits/s)",
                 "gridPos": { "x": 0, "y": 0, "w": 12, "h": 8 },
                 "datasource": { "type": "prometheus", "uid": "prometheus" },
-                "targets": [{ "refId": "A", "expr": "rate(node_network_receive_bytes_total{device!=\"lo\"}[5m]) * 8", "legendFormat": "{{`{{device}}`}}" }],
+                "targets": [{ "refId": "A", "expr": "rate(node_network_receive_bytes_total{device!=\"lo\"}[5m]) * 8", "legendFormat": "{{ '{{device}}' }}" }],
                 "fieldConfig": { "defaults": { "unit": "bps" }, "overrides": [] }
               },
               {
                 "id": 2, "type": "timeseries", "title": "Outbound traffic (bits/s)",
                 "gridPos": { "x": 12, "y": 0, "w": 12, "h": 8 },
                 "datasource": { "type": "prometheus", "uid": "prometheus" },
-                "targets": [{ "refId": "A", "expr": "rate(node_network_transmit_bytes_total{device!=\"lo\"}[5m]) * 8", "legendFormat": "{{`{{device}}`}}" }],
+                "targets": [{ "refId": "A", "expr": "rate(node_network_transmit_bytes_total{device!=\"lo\"}[5m]) * 8", "legendFormat": "{{ '{{device}}' }}" }],
                 "fieldConfig": { "defaults": { "unit": "bps" }, "overrides": [] }
               },
               {
@@ -672,8 +672,8 @@
                 "gridPos": { "x": 0, "y": 8, "w": 12, "h": 8 },
                 "datasource": { "type": "prometheus", "uid": "prometheus" },
                 "targets": [
-                  { "refId": "A", "expr": "rate(node_network_receive_errs_total{device!=\"lo\"}[5m]) + rate(node_network_receive_drop_total{device!=\"lo\"}[5m])", "legendFormat": "rx {{`{{device}}`}}" },
-                  { "refId": "B", "expr": "rate(node_network_transmit_errs_total{device!=\"lo\"}[5m]) + rate(node_network_transmit_drop_total{device!=\"lo\"}[5m])", "legendFormat": "tx {{`{{device}}`}}" }
+                  { "refId": "A", "expr": "rate(node_network_receive_errs_total{device!=\"lo\"}[5m]) + rate(node_network_receive_drop_total{device!=\"lo\"}[5m])", "legendFormat": "rx {{ '{{device}}' }}" },
+                  { "refId": "B", "expr": "rate(node_network_transmit_errs_total{device!=\"lo\"}[5m]) + rate(node_network_transmit_drop_total{device!=\"lo\"}[5m])", "legendFormat": "tx {{ '{{device}}' }}" }
                 ],
                 "fieldConfig": { "defaults": {}, "overrides": [] }
               },
@@ -712,7 +712,7 @@
                 "id": 1, "type": "stat", "title": "Target health (1 = up)",
                 "gridPos": { "x": 0, "y": 0, "w": 24, "h": 5 },
                 "datasource": { "type": "prometheus", "uid": "prometheus" },
-                "targets": [{ "refId": "A", "expr": "up", "legendFormat": "{{`{{job}}`}}" }],
+                "targets": [{ "refId": "A", "expr": "up", "legendFormat": "{{ '{{job}}' }}" }],
                 "fieldConfig": {
                   "defaults": {
                     "mappings": [
@@ -727,14 +727,14 @@
                 "id": 2, "type": "timeseries", "title": "Target availability over time",
                 "gridPos": { "x": 0, "y": 5, "w": 12, "h": 8 },
                 "datasource": { "type": "prometheus", "uid": "prometheus" },
-                "targets": [{ "refId": "A", "expr": "up", "legendFormat": "{{`{{job}}`}}" }],
+                "targets": [{ "refId": "A", "expr": "up", "legendFormat": "{{ '{{job}}' }}" }],
                 "fieldConfig": { "defaults": { "min": 0, "max": 1 }, "overrides": [] }
               },
               {
                 "id": 3, "type": "timeseries", "title": "Scrape duration (s)",
                 "gridPos": { "x": 12, "y": 5, "w": 12, "h": 8 },
                 "datasource": { "type": "prometheus", "uid": "prometheus" },
-                "targets": [{ "refId": "A", "expr": "scrape_duration_seconds", "legendFormat": "{{`{{job}}`}}" }],
+                "targets": [{ "refId": "A", "expr": "scrape_duration_seconds", "legendFormat": "{{ '{{job}}' }}" }],
                 "fieldConfig": { "defaults": { "unit": "s" }, "overrides": [] }
               },
               {
@@ -808,6 +808,7 @@
     - name: Activate the firewall
       ansible.builtin.command: awall activate --force
       when: awall_policy_file is changed or awall_enable is changed
+      changed_when: true
       tags: ["firewall"]
 
     - name: Load firewall rules at boot
