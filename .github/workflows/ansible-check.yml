@@ -1,0 +1,30 @@
+name: Ansible checks
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Ansible
+        run: pip install ansible-core ansible-lint
+
+      - name: Install collections
+        run: ansible-galaxy collection install community.general
+
+      - name: Syntax check
+        run: |
+          for pb in hardened-alpine.yml alpine-monitoring.yml; do
+            ansible-playbook --syntax-check -i localhost, "$pb"
+          done
+
+      - name: Lint
+        run: ansible-lint hardened-alpine.yml alpine-monitoring.yml

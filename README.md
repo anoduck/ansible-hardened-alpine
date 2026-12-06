@@ -7,7 +7,7 @@ The repository contains two playbooks:
 | Playbook | Purpose |
 |---|---|
 | [`hardened-alpine.yml`](#playbook-1-hardened-alpineyml) | Security hardening baseline only |
-| [`hardened-alpine-monitoring.yml`](#playbook-2-hardened-alpine-monitoringyml) | The same hardening baseline **plus** a full monitoring & alerting stack |
+| [`alpine-monitoring.yml`](#playbook-2-alpine-monitoringyml) | The same hardening baseline **plus** a full monitoring & alerting stack |
 
 Both playbooks apply the same hardening core (see [Shared hardening baseline](#shared-hardening-baseline)); the monitoring playbook is a superset — everything documented for the first applies to the second, plus the additions described in its own section. Choose based on whether the host should also serve as a monitoring station.
 
@@ -109,7 +109,7 @@ The SSH block is inserted at the top of `sshd_config` (first-match-wins semantic
 
 ---
 
-## Playbook 2: `hardened-alpine-monitoring.yml`
+## Playbook 2: `alpine-monitoring.yml`
 
 Everything from `hardened-alpine.yml`, **plus**:
 
@@ -137,13 +137,13 @@ Same as playbook 1, plus:
 Same inventory and invocation pattern as playbook 1, pointing at the second file:
 
 ```console
-$ ansible-playbook -i inventory.ini hardened-alpine-monitoring.yml
+$ ansible-playbook -i inventory.ini alpine-monitoring.yml
 ```
 
 Additional tags: `repos`, `prometheus`, `alerting`, `node_exporter`, `grafana`, `dashboards`. For example, to rerun only the dashboard and Grafana parts:
 
 ```console
-$ ansible-playbook -i inventory.ini hardened-alpine-monitoring.yml --tags grafana,dashboards
+$ ansible-playbook -i inventory.ini alpine-monitoring.yml --tags grafana,dashboards
 ```
 
 ### Additional configuration
@@ -239,14 +239,14 @@ Always test from a second, already-connected session rather than relying on your
 
 ### Jinja / Go-template collision
 
-Prometheus rule files and Alertmanager config templates use Go text/template syntax (`{{ $labels.job }}`) that collides with Ansible/Jinja. The affected blocks in `hardened-alpine-monitoring.yml` are wrapped in `{% raw %}` — keep them that way if you edit, and keep variable-only lines (like the `for:` durations) *outside* the raw block so Ansible still expands them.
+Prometheus rule files and Alertmanager config templates use Go text/template syntax (`{{ $labels.job }}`) that collides with Ansible/Jinja. The affected blocks in `alpine-monitoring.yml` are wrapped in `{% raw %}` — keep them that way if you edit, and keep variable-only lines (like the `for:` durations) *outside* the raw block so Ansible still expands them.
 
 ### Repository layout
 
 ```
 .
 ├── hardened-alpine.yml                 # Hardening baseline playbook
-├── hardened-alpine-monitoring.yml      # Baseline + monitoring/alerting stack
+├── alpine-monitoring.yml      # Baseline + monitoring/alerting stack
 ├── README.md                           # This file
 └── inventory.ini                       # Your inventory (create this)
 ```
