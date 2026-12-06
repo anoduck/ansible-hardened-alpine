@@ -1,0 +1,51 @@
+# Shared default values across OSs
+
+---
+# roles/harden/defaults/main.yml
+# Lowest-precedence values: override them in group_vars, host_vars, or the play.
+
+# ------------------------------------------------------------------ SSH --
+harden_ssh_port: 22
+harden_ssh_permit_root_login: "prohibit-password"   # no | prohibit-password | yes
+
+# Leave unset to keep OpenSSH's defaults; set them to pin algorithms.
+# harden_ssh_ciphers: "chacha20-poly1305@openssh.com,aes256-gcm@openssh.com,aes256-ctr"
+# harden_ssh_macs: "hmac-sha2-512-etm@openssh.com,hmac-sha2-256-etm@openssh.com"
+# harden_ssh_kex_algorithms: "curve25519-sha256,curve25519-sha256@libssh.org"
+
+# ---------------------------------------------------------------- shell --
+harden_zsh_users:
+  - root
+
+# --------------------------------------------------------------- chrony --
+harden_chrony_servers:
+  - "0.pool.ntp.org iburst"
+  - "1.pool.ntp.org iburst"
+  - "2.pool.ntp.org iburst"
+  - "3.pool.ntp.org iburst"
+
+# ------------------------------------------------------------- firewall --
+harden_firewall_enabled: true
+harden_firewall_wan_iface: "{{ ansible_default_ipv4.interface | default('eth0') }}"
+harden_firewall_allowed_tcp_ports: []    # e.g. [80, 443]; SSH is added automatically
+
+# --------------------------------------------------------------- sysctl --
+harden_sysctl_file: /etc/sysctl.d/99-hardening.conf
+harden_sysctl:
+  net.ipv4.ip_forward: 0
+  net.ipv4.conf.all.accept_redirects: 0
+  net.ipv4.conf.default.accept_redirects: 0
+  net.ipv4.conf.all.send_redirects: 0
+  net.ipv4.conf.all.accept_source_route: 0
+  net.ipv4.conf.default.accept_source_route: 0
+  net.ipv4.conf.all.log_martians: 1
+  net.ipv4.icmp_echo_ignore_broadcasts: 1
+  net.ipv4.tcp_syncookies: 1
+  net.ipv6.conf.all.accept_redirects: 0
+  net.ipv6.conf.default.accept_redirects: 0
+  kernel.kptr_restrict: 2
+  kernel.dmesg_restrict: 1
+  fs.protected_symlinks: 1
+  fs.protected_hardlinks: 1
+  fs.protected_fifos: 1
+  fs.protected_regular: 2

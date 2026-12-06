@@ -1,0 +1,17 @@
+# Debian Linux Vars File
+---
+# roles/harden/vars/Debian.yml
+harden_packages:
+  - zsh
+  - chrony
+  - openssh-server
+  - nftables
+
+harden_ssh_service: ssh
+harden_chrony_service: chrony
+harden_firewall_services:
+  - nftables
+
+harden_sshd_config: /etc/ssh/sshd_config
+harden_chrony_conf: /etc/chrony/chrony.conf
+harden_zsh_path: /usr/bin/zsh

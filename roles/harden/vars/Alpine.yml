@@ -1,0 +1,34 @@
+# Alpine Linux Vars File
+---
+# roles/harden/vars/Alpine.yml
+# Facts about Alpine. These aren't settings, so don't override them.
+
+harden_packages:
+  - zsh
+  - chrony
+  - openssh
+  - awall
+  - iptables
+  - ip6tables
+
+# Services
+harden_ssh_service: sshd
+harden_chrony_service: chronyd
+harden_firewall_services:     # enabled at boot so the awall rules persist
+  - iptables
+  - ip6tables
+
+# Paths
+harden_sshd_config: /etc/ssh/sshd_config
+harden_chrony_conf: /etc/chrony/chrony.conf
+harden_zsh_path: /bin/zsh
+
+# awall
+harden_awall_policy_dir: /etc/awall/optional
+harden_awall_policy_file: 00-ansible-base.json
+
+# WAN-facing interface for the awall policy (defaults to the interface
+# used for the default route).
+harden_awall_wan_iface: "{{ ansible_default_ipv4.interface | default('eth0') }}"
+# Extra inbound TCP ports to allow, e.g. [80, 443]
+harden_firewall_allowed_tcp_ports: []
