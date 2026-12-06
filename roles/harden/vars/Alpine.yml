@@ -25,4 +25,4 @@ harden_zsh_path: /bin/zsh
 
 # awall
 harden_awall_policy_dir: /etc/awall/optional
-harden_awall_policy_file: 00-ansible-base.json 
+harden_awall_policy_file: 00-ansible-base.json

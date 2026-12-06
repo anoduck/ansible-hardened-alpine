@@ -14,7 +14,7 @@
       {
         "description": "Ansible-managed base host firewall",
         "zone": {
-          "wan": { "iface": "{{ harden_awall_wan_iface }}" }
+          "wan": { "iface": "{{ harden_firewall_wan_iface }}" }
         },
         "policy": [
           { "in": "wan", "action": "accept", "proto": "icmp" },
@@ -30,7 +30,12 @@
   changed_when: harden_awall_enable.stdout | default('') | length > 0
   tags: ["firewall"]
 
-## Keep toward the End
+- name: Activate the firewall
+  ansible.builtin.command: awall activate --force
+  when: harden_awall_policy_file is changed or harden_awall_enable is changed
+  changed_when: true
+  tags: ["firewall"]
+
 - name: Load firewall rules at boot
   ansible.builtin.service:
     name: "{{ item }}"

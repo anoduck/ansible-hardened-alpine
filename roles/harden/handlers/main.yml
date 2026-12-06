@@ -15,11 +15,6 @@
   changed_when: true
 
 # Only Alpine tasks notify this one
-- name: Activate awall
-  ansible.builtin.command: awall activate --force
-  changed_when: true
-
-# Only Debian tasks notify this one
 - name: Reload nftables
   ansible.builtin.service:
     name: nftables

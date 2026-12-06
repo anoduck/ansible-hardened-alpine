@@ -1,4 +1,6 @@
 ---
-hosts: all
-become: true
-roles: [harden]
+- name: Harden hosts
+  hosts: all
+  become: true
+  roles:
+    - harden

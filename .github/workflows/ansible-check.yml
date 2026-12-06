@@ -22,7 +22,7 @@ jobs:
 
       - name: Syntax check
         run: |
-          for pb in hardened-alpine.yml alpine-monitoring.yml; do
+          for pb in hardened-alpine.yml alpine-monitoring.yml harden.yml; do
             ansible-playbook --syntax-check -i localhost, "$pb"
           done
 

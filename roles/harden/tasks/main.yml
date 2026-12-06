@@ -2,7 +2,7 @@
   ansible.builtin.include_vars: "{{ ansible_os_family }}.yml"
 
 - name: OS-specific preparation
-  ansible.builtin.include.tasks: "{{ ansible_os_family }}.yml"
+  ansible.builtin.include_tasks: "{{ ansible_os_family }}.yml"
 
 - name: Shared hardening
   ansible.builtin.import_tasks: common.yml

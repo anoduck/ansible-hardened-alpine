@@ -12,7 +12,7 @@
     mode: "0644"
     content: |
       # Managed by Ansible — kernel/host hardening
-      {% for key, value in harden_hardening_sysctl.items() %}
+      {% for key, value in harden_sysctl.items() %}
       {{ key }} = {{ value }}
       {% endfor %}
     owner: root
@@ -41,14 +41,14 @@
 
 - name: Enable and start chronyd
   ansible.builtin.service:
-    name: {{ harden_chrony_service }}
+    name: "{{ harden_chrony_service }}"
     state: started
     enabled: true
   tags: ["chrony"]
 - name: Set zsh as default shell for managed users
   ansible.builtin.user:
     name: "{{ item }}"
-    shell: {{ harden_zsh_path }}
+    shell: "{{ harden_zsh_path }}"
   loop: "{{ harden_zsh_users }}"
   tags: ["zsh"]
 
@@ -100,7 +100,7 @@
 
 - name: Enable and start sshd
   ansible.builtin.service:
-    name: {{ harden_ssh_service }}
+    name: "{{ harden_ssh_service }}"
     state: started
     enabled: true
   tags: ["ssh"]
@@ -134,13 +134,13 @@
       IgnoreRhosts yes
       HostbasedAuthentication no
       UseDNS no
-      {% if ssh_ciphers is defined %}
+      {% if harden_ssh_ciphers is defined %}
       Ciphers {{ harden_ssh_ciphers }}
       {% endif %}
-      {% if ssh_macs is defined %}
+      {% if harden_ssh_macs is defined %}
       MACs {{ harden_ssh_macs }}
       {% endif %}
-      {% if ssh_kex_algorithms is defined %}
+      {% if harden_ssh_kex_algorithms is defined %}
       KexAlgorithms {{ harden_ssh_kex_algorithms }}
       {% endif %}
   notify: Restart sshd
