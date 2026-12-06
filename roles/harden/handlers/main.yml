@@ -1,0 +1,21 @@
+---
+# roles/harden/handlers/main.yml
+- name: Restart sshd
+  ansible.builtin.service:
+    name: "{{ harden_ssh_service }}"     # sshd on Alpine, ssh on Debian
+    state: restarted
+
+- name: Restart chrony
+  ansible.builtin.service:
+    name: "{{ harden_chrony_service }}"  # chronyd on Alpine, chrony on Debian
+    state: restarted
+
+- name: Apply sysctl hardening
+  ansible.builtin.command: "sysctl -p {{ harden_sysctl_file }}"
+  changed_when: true
+
+# Only Alpine tasks notify this one
+- name: Reload nftables
+  ansible.builtin.service:
+    name: nftables
+    state: reloaded

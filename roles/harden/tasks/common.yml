@@ -1,0 +1,147 @@
+---
+# tasks/common.yml: installing works on both OSes
+- name: Install baseline packages
+  ansible.builtin.package:
+    name: "{{ harden_packages }}"
+    state: present
+  tags: ["packages"]
+
+- name: Deploy sysctl hardening file
+  ansible.builtin.copy:
+    dest: /etc/sysctl.d/99-hardening.conf
+    mode: "0644"
+    content: |
+      # Managed by Ansible — kernel/host hardening
+      {% for key, value in harden_sysctl.items() %}
+      {{ key }} = {{ value }}
+      {% endfor %}
+    owner: root
+    group: root
+  notify: Apply sysctl hardening
+  tags: ["sysctl"]
+
+- name: Configure chrony
+  ansible.builtin.copy:
+    dest: /etc/chrony/chrony.conf
+    mode: "0644"
+    owner: root
+    group: root
+    content: |
+      # Managed by Ansible
+      {% for s in harden_chrony_servers %}
+      pool {{ s }}
+      {% endfor %}
+
+      driftfile /var/lib/chrony/chrony.drift
+      makestep 1.0 3
+      rtcsync
+      logdir /var/log/chrony
+  notify: Restart chrony
+  tags: ["chrony"]
+
+- name: Enable and start chronyd
+  ansible.builtin.service:
+    name: "{{ harden_chrony_service }}"
+    state: started
+    enabled: true
+  tags: ["chrony"]
+- name: Set zsh as default shell for managed users
+  ansible.builtin.user:
+    name: "{{ item }}"
+    shell: "{{ harden_zsh_path }}"
+  loop: "{{ harden_zsh_users }}"
+  tags: ["zsh"]
+
+- name: Deploy hardened .zshrc for existing users
+  ansible.builtin.copy:
+    dest: "{{ '/root' if item == 'root' else '/home/' + item }}/.zshrc"
+    mode: "0600"
+    owner: "{{ item }}"
+    group: "{{ item }}"
+    content: |
+      # Managed by Ansible
+      umask 077
+
+      HISTFILE="$HOME/.zsh_history"
+      HISTSIZE=50000
+      SAVEHIST=50000
+      setopt SHARE_HISTORY HIST_IGNORE_DUPS HIST_REDUCE_BLANKS
+      setopt AUTO_CD INTERACTIVE_COMMENTS
+
+      bindkey -e
+      autoload -Uz compinit && compinit
+      PS1='%n@%m:%~ %# '
+
+      alias ls='ls --color=auto'
+      alias ll='ls -lah'
+      alias grep='grep --color=auto'
+  loop: "{{ harden_zsh_users }}"
+  tags: ["zsh"]
+
+- name: Deploy .zshrc skeleton for future users
+  ansible.builtin.copy:
+    dest: /etc/skel/.zshrc
+    mode: "0644"
+    owner: root
+    group: root
+    content: |
+      # Managed by Ansible
+      umask 077
+      HISTFILE="$HOME/.zsh_history"
+      HISTSIZE=50000
+      SAVEHIST=50000
+      setopt SHARE_HISTORY HIST_IGNORE_DUPS HIST_REDUCE_BLANKS
+      bindkey -e
+      autoload -Uz compinit && compinit
+      PS1='%n@%m:%~ %# '
+      alias ls='ls --color=auto'
+      alias ll='ls -lah'
+  tags: ["zsh"]
+
+- name: Enable and start sshd
+  ansible.builtin.service:
+    name: "{{ harden_ssh_service }}"
+    state: started
+    enabled: true
+  tags: ["ssh"]
+
+# sshd_config uses "first match wins" semantics, so we PREPEND our block
+# to guarantee it overrides any packaged defaults. The block is validated
+# with `sshd -t` before it is ever written to disk.
+- name: Apply SSH daemon hardening
+  ansible.builtin.blockinfile:
+    path: /etc/ssh/sshd_config
+    insertbefore: BOF
+    marker: "# {mark} ANSIBLE MANAGED SSH HARDENING"
+    validate: /usr/sbin/sshd -t -f %s
+    backup: true
+    block: |
+      Port {{ harden_ssh_port }}
+      PermitRootLogin {{ harden_ssh_permit_root_login }}
+      PasswordAuthentication no
+      KbdInteractiveAuthentication no
+      PubkeyAuthentication yes
+      PermitEmptyPasswords no
+      X11Forwarding no
+      AllowAgentForwarding no
+      AllowTcpForwarding no
+      PermitTunnel no
+      GatewayPorts no
+      MaxAuthTries 3
+      LoginGraceTime 30
+      ClientAliveInterval 300
+      ClientAliveCountMax 2
+      IgnoreRhosts yes
+      HostbasedAuthentication no
+      UseDNS no
+      {% if harden_ssh_ciphers is defined %}
+      Ciphers {{ harden_ssh_ciphers }}
+      {% endif %}
+      {% if harden_ssh_macs is defined %}
+      MACs {{ harden_ssh_macs }}
+      {% endif %}
+      {% if harden_ssh_kex_algorithms is defined %}
+      KexAlgorithms {{ harden_ssh_kex_algorithms }}
+      {% endif %}
+  notify: Restart sshd
+  tags: ["ssh"]
