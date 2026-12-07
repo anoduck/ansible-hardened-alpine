@@ -98,6 +98,15 @@
       alias ll='ls -lah'
   tags: ["zsh"]
 
+- name: Ensure /etc/skel exists
+  ansible.builtin.file:
+    path: /etc/skel
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  tags: ["zsh"]
+
 - name: Enable and start sshd
   ansible.builtin.service:
     name: "{{ harden_ssh_service }}"
