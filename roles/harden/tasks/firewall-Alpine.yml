@@ -16,9 +16,16 @@
         "zone": {
           "wan": { "iface": "{{ harden_firewall_wan_iface }}" }
         },
+        "service": {
+          "harden-tcp": { "proto": "tcp", "port": [{{ ([harden_ssh_port] + harden_firewall_allowed_tcp_ports) | join(', ') }}] }
+        },
         "policy": [
-          { "in": "wan", "action": "accept", "proto": "icmp" },
-          { "in": "wan", "action": "accept", "proto": "tcp", "port": [{{ ([harden_ssh_port] + harden_firewall_allowed_tcp_ports) | join(', ') }}] }
+          { "in": "_fw", "action": "accept" },
+          { "in": "wan", "action": "drop" }
+        ],
+        "filter": [
+          { "in": "wan", "out": "_fw", "service": "ping", "action": "accept" },
+          { "in": "wan", "out": "_fw", "service": "harden-tcp", "action": "accept" }
         ]
       }
   register: harden_awall_policy_file

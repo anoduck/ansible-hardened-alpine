@@ -4,3 +4,12 @@
     update_cache: true
     upgrade: true
   tags: ["packages"]
+
+- name: Check whether running kernel's modules still exist
+  ansible.builtin.stat:
+    path: "/lib/modules/{{ ansible_kernel }}"
+  register: harden_kernel_modules
+
+- name: Reboot into the upgraded kernel
+  ansible.builtin.reboot:
+  when: not harden_kernel_modules.stat.exists

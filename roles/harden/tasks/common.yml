@@ -78,6 +78,15 @@
   loop: "{{ harden_zsh_users }}"
   tags: ["zsh"]
 
+- name: Ensure /etc/skel exists
+  ansible.builtin.file:
+    path: /etc/skel
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  tags: ["zsh"]
+
 - name: Deploy .zshrc skeleton for future users
   ansible.builtin.copy:
     dest: /etc/skel/.zshrc
