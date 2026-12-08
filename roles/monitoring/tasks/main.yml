@@ -17,13 +17,13 @@
     # It listens on :9093 internally; the firewall never exposes it (email
     # and webhook delivery happen OUTBOUND, which awall allows).
 - name: Configure Alertmanager
-  ansible.builtin.copy:
+  ansible.builtin.template:
     src: alertmanager/alertmanager.yml.j2
     dest: /etc/alertmanager/alertmanager.yml
     mode: "0640"
     owner: prometheus
     group: prometheus
-    validate: promtool check rules %s
+    validate: amtool check-config %s
 
   no_log: true   # smtp_auth_password is inlined into the template
   notify: Restart alertmanager
@@ -44,7 +44,7 @@
 # stay outside so Ansible expands them (otherwise Prometheus would see
 # a literal "{{ var }}" and reject the rules file).
 - name: Deploy Prometheus alert rules
-  ansible.builtin.copy:
+  ansible.builtin.template:
     src: prometheus/alert_rules.yml.j2
     dest: /etc/prometheus/alert_rules.yml
     mode: "0644"
@@ -56,13 +56,13 @@
   tags: ["prometheus", "alerting"]
 
 - name: Configure Prometheus scrape jobs + alerting
-  ansible.builtin.copy:
+  ansible.builtin.template:
     src: prometheus/prometheus.yml.j2
     dest: /etc/prometheus/prometheus.yml
     mode: "0644"
     owner: prometheus
     group: prometheus
-    validate: promtool check rules %s
+    validate: promtool check config %s
 
   notify: Restart prometheus
   tags: ["prometheus"]
@@ -117,8 +117,8 @@
   tags: ["grafana"]
 
 - name: Provision Prometheus datasource
-  ansible.builtin.copy:
-    src: grafana/datasource.yml.j2
+  ansible.builtin.template:
+    src: grafana/datasource.yaml.j2
     dest: /var/lib/grafana/provisioning/datasources/prometheus.yaml
     mode: "0644"
     owner: root
@@ -128,8 +128,8 @@
   tags: ["grafana"]
 
 - name: Provision dashboard provider
-  ansible.builtin.copy:
-    src: grafana/dashboard-provider.yml.j2
+  ansible.builtin.template:
+    src: grafana/dashboard-provider.yaml.j2
     dest: /var/lib/grafana/provisioning/dashboards/ansible.yaml
     mode: "0644"
     owner: root
@@ -142,9 +142,9 @@
 # Dashboard 1: CPU / memory / disk
 # ---------------------------------------------------------------------
 - name: Deploy dashboard
-  ansible.builtin.copy:
+  ansible.builtin.template:
     src: grafana/dashboards/cpu-memory-disk.json.j2
-    dest: /var/lib/grafana/dashboards/dashboard.json
+    dest: /var/lib/grafana/dashboards/cpu-memory-disk.json
     mode: "0644"
     owner: grafana
     group: grafana
@@ -156,7 +156,7 @@
 # Dashboard 2: Network
 # ---------------------------------------------------------------------
 - name: Deploy dashboard — Network
-  ansible.builtin.copy:
+  ansible.builtin.template:
     src: grafana/dashboards/network.json.j2
     dest: /var/lib/grafana/dashboards/network.json
     mode: "0644"
@@ -170,7 +170,7 @@
 # Dashboard 3: Services (scrape health of the local stack)
 # ---------------------------------------------------------------------
 - name: Deploy dashboard — Services
-  ansible.builtin.copy:
+  ansible.builtin.template:
     src: grafana/dashboards/services.json.j2
     dest: /var/lib/grafana/dashboards/services.json
     mode: "0644"
