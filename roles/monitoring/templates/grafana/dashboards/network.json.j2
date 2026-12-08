@@ -1,42 +1,42 @@
 {
-"title": "Network",
-"uid": "network",
-"tags": ["ansible", "node"],
-"timezone": "browser",
-"schemaVersion": 39,
-"refresh": "30s",
-"time": { "from": "now-6h", "to": "now" },
-"panels": [
-{
-  "id": 1, "type": "timeseries", "title": "Inbound traffic (bits/s)",
-  "gridPos": { "x": 0, "y": 0, "w": 12, "h": 8 },
-  "datasource": { "type": "prometheus", "uid": "prometheus" },
-  "targets": [{ "refId": "A", "expr": "rate(node_network_receive_bytes_total{device!=\"lo\"}[5m]) * 8", "legendFormat": "{{ '{{device}}' }}" }],
-  "fieldConfig": { "defaults": { "unit": "bps" }, "overrides": [] }
-},
-{
-  "id": 2, "type": "timeseries", "title": "Outbound traffic (bits/s)",
-  "gridPos": { "x": 12, "y": 0, "w": 12, "h": 8 },
-  "datasource": { "type": "prometheus", "uid": "prometheus" },
-  "targets": [{ "refId": "A", "expr": "rate(node_network_transmit_bytes_total{device!=\"lo\"}[5m]) * 8", "legendFormat": "{{ '{{device}}' }}" }],
-  "fieldConfig": { "defaults": { "unit": "bps" }, "overrides": [] }
-},
-{
-  "id": 3, "type": "timeseries", "title": "Errors + drops (packets/s)",
-  "gridPos": { "x": 0, "y": 8, "w": 12, "h": 8 },
-  "datasource": { "type": "prometheus", "uid": "prometheus" },
-  "targets": [
-	{ "refId": "A", "expr": "rate(node_network_receive_errs_total{device!=\"lo\"}[5m]) + rate(node_network_receive_drop_total{device!=\"lo\"}[5m])", "legendFormat": "rx {{ '{{device}}' }}" },
-	{ "refId": "B", "expr": "rate(node_network_transmit_errs_total{device!=\"lo\"}[5m]) + rate(node_network_transmit_drop_total{device!=\"lo\"}[5m])", "legendFormat": "tx {{ '{{device}}' }}" }
-  ],
-  "fieldConfig": { "defaults": {}, "overrides": [] }
-},
-{
-  "id": 4, "type": "timeseries", "title": "Established TCP connections",
-  "gridPos": { "x": 12, "y": 8, "w": 12, "h": 8 },
-  "datasource": { "type": "prometheus", "uid": "prometheus" },
-  "targets": [{ "refId": "A", "expr": "node_netstat_Tcp_CurrEstab", "legendFormat": "estab" }],
-  "fieldConfig": { "defaults": {}, "overrides": [] }
-}
-]
+  "title": "Network",
+  "uid": "network",
+  "tags": ["ansible", "node"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "refresh": "30s",
+  "time": { "from": "now-6h", "to": "now" },
+  "panels": [
+    {
+      "id": 1, "type": "timeseries", "title": "Inbound traffic (bits/s)",
+      "gridPos": { "x": 0, "y": 0, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [{ "refId": "A", "expr": "rate(node_network_receive_bytes_total{device!=\"lo\"}[5m]) * 8", "legendFormat": "{{ '{{device}}' }}" }],
+      "fieldConfig": { "defaults": { "unit": "bps" }, "overrides": [] }
+    },
+    {
+      "id": 2, "type": "timeseries", "title": "Outbound traffic (bits/s)",
+      "gridPos": { "x": 12, "y": 0, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [{ "refId": "A", "expr": "rate(node_network_transmit_bytes_total{device!=\"lo\"}[5m]) * 8", "legendFormat": "{{ '{{device}}' }}" }],
+      "fieldConfig": { "defaults": { "unit": "bps" }, "overrides": [] }
+    },
+    {
+      "id": 3, "type": "timeseries", "title": "Errors + drops (packets/s)",
+      "gridPos": { "x": 0, "y": 8, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "refId": "A", "expr": "rate(node_network_receive_errs_total{device!=\"lo\"}[5m]) + rate(node_network_receive_drop_total{device!=\"lo\"}[5m])", "legendFormat": "rx {{ '{{device}}' }}" },
+        { "refId": "B", "expr": "rate(node_network_transmit_errs_total{device!=\"lo\"}[5m]) + rate(node_network_transmit_drop_total{device!=\"lo\"}[5m])", "legendFormat": "tx {{ '{{device}}' }}" }
+      ],
+      "fieldConfig": { "defaults": {}, "overrides": [] }
+    },
+    {
+      "id": 4, "type": "timeseries", "title": "Established TCP connections",
+      "gridPos": { "x": 12, "y": 8, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [{ "refId": "A", "expr": "node_netstat_Tcp_CurrEstab", "legendFormat": "estab" }],
+      "fieldConfig": { "defaults": {}, "overrides": [] }
+    }
+  ]
 }

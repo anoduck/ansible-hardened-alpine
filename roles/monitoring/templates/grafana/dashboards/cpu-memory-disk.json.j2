@@ -1,53 +1,53 @@
 {
-"title": "CPU / Memory / Disk",
-"uid": "cpu-mem-disk",
-"tags": ["ansible", "node"],
-"timezone": "browser",
-"schemaVersion": 39,
-"refresh": "30s",
-"time": { "from": "now-6h", "to": "now" },
-"panels": [
-{
-  "id": 1, "type": "timeseries", "title": "CPU usage (%)",
-  "gridPos": { "x": 0, "y": 0, "w": 12, "h": 8 },
-  "datasource": { "type": "prometheus", "uid": "prometheus" },
-  "targets": [{ "refId": "A", "expr": "100 - avg(rate(node_cpu_seconds_total{mode=\"idle\"}[5m])) * 100", "legendFormat": "cpu" }],
-  "fieldConfig": { "defaults": { "unit": "percent", "max": 100 }, "overrides": [] }
-},
-{
-  "id": 2, "type": "timeseries", "title": "Memory used (%)",
-  "gridPos": { "x": 12, "y": 0, "w": 12, "h": 8 },
-  "datasource": { "type": "prometheus", "uid": "prometheus" },
-  "targets": [{ "refId": "A", "expr": "100 * (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)", "legendFormat": "mem" }],
-  "fieldConfig": { "defaults": { "unit": "percent", "max": 100 }, "overrides": [] }
-},
-{
-  "id": 3, "type": "timeseries", "title": "Load average",
-  "gridPos": { "x": 0, "y": 8, "w": 12, "h": 8 },
-  "datasource": { "type": "prometheus", "uid": "prometheus" },
-  "targets": [
-	{ "refId": "A", "expr": "node_load1", "legendFormat": "1m" },
-	{ "refId": "B", "expr": "node_load5", "legendFormat": "5m" },
-	{ "refId": "C", "expr": "node_load15", "legendFormat": "15m" }
-  ],
-  "fieldConfig": { "defaults": {}, "overrides": [] }
-},
-{
-  "id": 4, "type": "timeseries", "title": "Disk usage (%) — non-tmpfs",
-  "gridPos": { "x": 12, "y": 8, "w": 12, "h": 8 },
-  "datasource": { "type": "prometheus", "uid": "prometheus" },
-  "targets": [{ "refId": "A", "expr": "100 * (1 - node_filesystem_avail_bytes{fstype!~\"tmpfs|overlay|squashfs\"} / node_filesystem_size_bytes{fstype!~\"tmpfs|overlay|squashfs\"})", "legendFormat": "{{ '{{device}}' }}" }],
-  "fieldConfig": { "defaults": { "unit": "percent", "max": 100 }, "overrides": [] }
-},
-{
-  "id": 5, "type": "timeseries", "title": "Disk I/O (bytes/s)",
-  "gridPos": { "x": 0, "y": 16, "w": 24, "h": 8 },
-  "datasource": { "type": "prometheus", "uid": "prometheus" },
-  "targets": [
-	{ "refId": "A", "expr": "rate(node_disk_read_bytes_total[5m])", "legendFormat": "read {{ '{{device}}' }}" },
-	{ "refId": "B", "expr": "rate(node_disk_written_bytes_total[5m])", "legendFormat": "write {{ '{{device}}' }}" }
-  ],
-  "fieldConfig": { "defaults": { "unit": "Bps" }, "overrides": [] }
-}
-]
+  "title": "CPU / Memory / Disk",
+  "uid": "cpu-mem-disk",
+  "tags": ["ansible", "node"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "refresh": "30s",
+  "time": { "from": "now-6h", "to": "now" },
+  "panels": [
+    {
+      "id": 1, "type": "timeseries", "title": "CPU usage (%)",
+      "gridPos": { "x": 0, "y": 0, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [{ "refId": "A", "expr": "100 - avg(rate(node_cpu_seconds_total{mode=\"idle\"}[5m])) * 100", "legendFormat": "cpu" }],
+      "fieldConfig": { "defaults": { "unit": "percent", "max": 100 }, "overrides": [] }
+    },
+    {
+      "id": 2, "type": "timeseries", "title": "Memory used (%)",
+      "gridPos": { "x": 12, "y": 0, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [{ "refId": "A", "expr": "100 * (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)", "legendFormat": "mem" }],
+      "fieldConfig": { "defaults": { "unit": "percent", "max": 100 }, "overrides": [] }
+    },
+    {
+      "id": 3, "type": "timeseries", "title": "Load average",
+      "gridPos": { "x": 0, "y": 8, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "refId": "A", "expr": "node_load1", "legendFormat": "1m" },
+        { "refId": "B", "expr": "node_load5", "legendFormat": "5m" },
+        { "refId": "C", "expr": "node_load15", "legendFormat": "15m" }
+      ],
+      "fieldConfig": { "defaults": {}, "overrides": [] }
+    },
+    {
+      "id": 4, "type": "timeseries", "title": "Disk usage (%) — non-tmpfs",
+      "gridPos": { "x": 12, "y": 8, "w": 12, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [{ "refId": "A", "expr": "100 * (1 - node_filesystem_avail_bytes{fstype!~\"tmpfs|overlay|squashfs\"} / node_filesystem_size_bytes{fstype!~\"tmpfs|overlay|squashfs\"})", "legendFormat": "{{ '{{device}}' }}" }],
+      "fieldConfig": { "defaults": { "unit": "percent", "max": 100 }, "overrides": [] }
+    },
+    {
+      "id": 5, "type": "timeseries", "title": "Disk I/O (bytes/s)",
+      "gridPos": { "x": 0, "y": 16, "w": 24, "h": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "refId": "A", "expr": "rate(node_disk_read_bytes_total[5m])", "legendFormat": "read {{ '{{device}}' }}" },
+        { "refId": "B", "expr": "rate(node_disk_written_bytes_total[5m])", "legendFormat": "write {{ '{{device}}' }}" }
+      ],
+      "fieldConfig": { "defaults": { "unit": "Bps" }, "overrides": [] }
+    }
+  ]
 }

@@ -1,28 +1,28 @@
 # Managed by Ansible
 groups:
-- name: availability
-rules:
-  - alert: InstanceDown
-	expr: up == 0
-	for: {{ alert_for_duration }}
-	labels:
-	  severity: critical
-	annotations:
-	  {% raw %}
-	  summary: "Scrape target {{ $labels.job }} is down"
-	  description: >-
-		{{ $labels.instance }} (job {{ $labels.job }}) has been
-		unreachable for more than {% endraw %} {{ alert_for_duration }}.
+  - name: availability
+    rules:
+      - alert: InstanceDown
+        expr: up == 0
+        for: {{ alert_for_duration }}
+        labels:
+          severity: critical
+        annotations:
+          {% raw %}
+          summary: "Scrape target {{ $labels.job }} is down"
+          description: >-
+            {{ $labels.instance }} (job {{ $labels.job }}) has been
+            unreachable for more than {% endraw %} {{ alert_for_duration }}.
 
-  - alert: ScrapeReturnNoSamples
-	expr: up == 1 and scrape_samples_scraped == 0
-	for: 10m
-	labels:
-	  severity: warning
-	annotations:
-	  {% raw %}
-	  summary: "{{ $labels.job }} on {{ $labels.instance }} returns no samples"
-	  description: >-
-		The target responds but exports no metrics — exporter
-		may be broken or misconfigured.
-	  {% endraw %}
+      - alert: ScrapeReturnNoSamples
+        expr: up == 1 and scrape_samples_scraped == 0
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          {% raw %}
+          summary: "{{ $labels.job }} on {{ $labels.instance }} returns no samples"
+          description: >-
+            The target responds but exports no metrics — exporter
+            may be broken or misconfigured.
+          {% endraw %}
