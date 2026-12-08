@@ -1,5 +1,5 @@
 ---
-- name: monitoring packages
+- name: Monitoring packages
   community.general.apk:
     name:
       - prometheus
@@ -8,7 +8,7 @@
       - grafana
     state: present
   tags: ["packages"]
-  
+
   # ==========================================================================
   # 6. Alertmanager — email + webhook delivery for `up == 0`
   # ==========================================================================
@@ -35,7 +35,6 @@
     state: started
     enabled: true
   tags: ["alerting"]
-
 # ==========================================================================
 # 7. Prometheus
 # ==========================================================================
@@ -51,7 +50,7 @@
     owner: prometheus
     group: prometheus
     validate: promtool check rules %s
-      
+
   notify: Restart prometheus
   tags: ["prometheus", "alerting"]
 
@@ -162,7 +161,7 @@
     mode: "0644"
     owner: grafana
     group: grafana
-      
+
   notify: Restart grafana
   tags: ["grafana", "dashboards"]
 
@@ -176,7 +175,7 @@
     mode: "0644"
     owner: grafana
     group: grafana
-      
+
   notify: Restart grafana
   tags: ["grafana", "dashboards"]
 

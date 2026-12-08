@@ -36,4 +36,3 @@ alert_repeat_interval: 4h     # resend the same ongoing alert after this
 # Grace period the target must be down before the alert fires — avoids
 # flapping noise from short blips.
 alert_for_duration: 2m
-
