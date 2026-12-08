@@ -418,9 +418,7 @@
                     summary: "Scrape target {{ $labels.job }} is down"
                     description: >-
                       {{ $labels.instance }} (job {{ $labels.job }}) has been
-                      unreachable for more than
-                    {% endraw %}
-                      {{ alert_for_duration }}.
+                      unreachable for more than {% endraw %} {{ alert_for_duration }}.
 
                 - alert: ScrapeReturnNoSamples
                   expr: up == 1 and scrape_samples_scraped == 0
