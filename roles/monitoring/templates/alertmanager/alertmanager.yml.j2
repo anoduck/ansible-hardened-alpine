@@ -1,0 +1,31 @@
+# Managed by Ansible
+global:
+  smtp_smarthost: "{{ smtp_smarthost }}"
+  smtp_from: "{{ smtp_from }}"
+  smtp_auth_username: "{{ smtp_auth_username }}"
+  smtp_auth_password: "{{ smtp_auth_password }}"
+
+route:
+  receiver: default
+  group_by: ["alertname"]
+  group_wait: {{ alert_group_wait }}
+  group_interval: {{ alert_group_interval }}
+  repeat_interval: {{ alert_repeat_interval }}
+
+receivers:
+  # One receiver fans out to BOTH channels (email + webhook).
+  # Trim either side to taste.
+  - name: team
+    email_configs:
+      - to: "{{ alert_email_to }}"
+        headers:
+          Subject: '[ALPINE-MON] {{ "{{" }} .GroupLabels.alertname {{ "}}" }} — {{ "{{" }} .CommonAnnotations.summary {{ "}}" }}'
+        send_resolved: true
+    webhook_configs:
+      - url: "{{ webhook_url }}"
+        send_resolved: true
+
+# Optional per-severity routing — extend `route.routes`:
+# routes:
+#   - receiver: pagerduty-bridge
+#     matchers: [ severity = "page" ]

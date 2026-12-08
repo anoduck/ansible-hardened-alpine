@@ -1,0 +1,38 @@
+---
+# --------------------------------------------------------- monitoring --
+node_exporter_package: prometheus-node-exporter    # verify name for your release
+alertmanager_package: alertmanager      # verify name for your release
+prometheus_port: 9090
+alertmanager_port: 9093
+grafana_port: 3000
+# Where node_exporter listens (bind to loopback so the firewall config
+# alone decides exposure — it stays unreachable from the WAN zone).
+node_exporter_web_listen: "127.0.0.1:9100"
+
+# CHANGE THESE — ideally via Ansible Vault, e.g.:
+#   ansible-vault encrypt_string 's3cret' --name 'grafana_admin_password'
+#   ansible-vault encrypt_string 's3cret' --name 'smtp_auth_password'
+grafana_admin_password: "change-me-immediately"
+
+# --------------------------------------------------------- alerting --
+# SMTP relay used by Alertmanager for the email receiver.
+smtp_smarthost: "smtp.example.org:587"
+smtp_from: "alertmanager@example.org"
+smtp_auth_username: "alertmanager@example.org"
+smtp_auth_password: "change-me-immediately"
+
+# Who receives the InstanceDown email alerts (comma-separated list).
+alert_email_to: "ops@example.com"
+
+# Webhook receiver — accepts any POST-alert HTTP endpoint: Slack
+# (https://hooks.slack.com/services/XXX/YYY/ZZZ), Discord, Mattermost,
+# PagerDuty-compatible gateways, or your own service.
+webhook_url: "http://hooks.internal.example.com/alerts"
+
+# Routing behaviour.
+alert_group_wait: 30s         # collect alerts this long before sending
+alert_group_interval: 5m      # min delay between grouped notifications
+alert_repeat_interval: 4h     # resend the same ongoing alert after this
+# Grace period the target must be down before the alert fires — avoids
+# flapping noise from short blips.
+alert_for_duration: 2m

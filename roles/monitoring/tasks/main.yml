@@ -1,0 +1,203 @@
+---
+- name: Monitoring packages
+  community.general.apk:
+    name:
+      - prometheus
+      - "{{ node_exporter_package }}"
+      - "{{ alertmanager_package }}"
+      - grafana
+    state: present
+  tags: ["packages"]
+
+  # ==========================================================================
+  # 6. Alertmanager — email + webhook delivery for `up == 0`
+  # ==========================================================================
+    # Alertmanager is deployed BEFORE prometheus.yml references it, so the
+    # first Prometheus start already has the alerting pipeline wired up.
+    # It listens on :9093 internally; the firewall never exposes it (email
+    # and webhook delivery happen OUTBOUND, which awall allows).
+- name: Configure Alertmanager
+  ansible.builtin.template:
+    src: alertmanager/alertmanager.yml.j2
+    dest: /etc/alertmanager/alertmanager.yml
+    mode: "0640"
+    owner: prometheus
+    group: prometheus
+    validate: amtool check-config %s
+
+  no_log: true   # smtp_auth_password is inlined into the template
+  notify: Restart alertmanager
+  tags: ["alerting"]
+
+- name: Enable and start alertmanager
+  ansible.builtin.service:
+    name: alertmanager
+    state: started
+    enabled: true
+  tags: ["alerting"]
+# ==========================================================================
+# 7. Prometheus
+# ==========================================================================
+# alert_rules.yml mixes Go templates ({{ $labels.* }}) with Jinja vars.
+# ONLY the Go-template lines sit inside {% raw %}; the `for:` durations
+# stay outside so Ansible expands them (otherwise Prometheus would see
+# a literal "{{ var }}" and reject the rules file).
+- name: Deploy Prometheus alert rules
+  ansible.builtin.template:
+    src: prometheus/alert_rules.yml.j2
+    dest: /etc/prometheus/alert_rules.yml
+    mode: "0644"
+    owner: prometheus
+    group: prometheus
+    validate: promtool check rules %s
+
+  notify: Restart prometheus
+  tags: ["prometheus", "alerting"]
+
+- name: Configure Prometheus scrape jobs + alerting
+  ansible.builtin.template:
+    src: prometheus/prometheus.yml.j2
+    dest: /etc/prometheus/prometheus.yml
+    mode: "0644"
+    owner: prometheus
+    group: prometheus
+    validate: promtool check config %s
+
+  notify: Restart prometheus
+  tags: ["prometheus"]
+
+- name: Enable and start prometheus
+  ansible.builtin.service:
+    name: prometheus
+    state: started
+    enabled: true
+  tags: ["prometheus"]
+
+# ==========================================================================
+# 8. node_exporter
+# ==========================================================================
+# Bind node_exporter to loopback: Prometheus scrapes it locally, and the
+# WAN firewall never needs to open :9100. Add a config drop-in only if
+# the OpenRC service supports it; otherwise it uses the package default
+# (all interfaces on :9100, which awall still blocks from the WAN zone).
+- name: Pin node_exporter listener (best effort)
+  ansible.builtin.copy:
+    dest: /etc/conf.d/node-exporter
+    mode: "0644"
+    owner: root
+    group: root
+    content: |
+      # Managed by Ansible
+      ARGS="--web.listen-address={{ node_exporter_web_listen }}"
+  notify: Restart node-exporter
+  tags: ["node_exporter"]
+
+- name: Enable and start node_exporter
+  ansible.builtin.service:
+    name: node-exporter
+    state: started
+    enabled: true
+  tags: ["node_exporter"]
+
+# ==========================================================================
+# 9. Grafana — provisioned datasource, dashboards, service
+# ==========================================================================
+- name: Create Grafana provisioning directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    mode: "0755"
+    owner: root
+    group: grafana
+  loop:
+    - /var/lib/grafana/provisioning/datasources
+    - /var/lib/grafana/provisioning/dashboards
+    - /var/lib/grafana/dashboards
+  tags: ["grafana"]
+
+- name: Provision Prometheus datasource
+  ansible.builtin.template:
+    src: grafana/datasource.yaml.j2
+    dest: /var/lib/grafana/provisioning/datasources/prometheus.yaml
+    mode: "0644"
+    owner: root
+    group: grafana
+
+  notify: Restart grafana
+  tags: ["grafana"]
+
+- name: Provision dashboard provider
+  ansible.builtin.template:
+    src: grafana/dashboard-provider.yaml.j2
+    dest: /var/lib/grafana/provisioning/dashboards/ansible.yaml
+    mode: "0644"
+    owner: root
+    group: grafana
+
+  notify: Restart grafana
+  tags: ["grafana"]
+
+# ---------------------------------------------------------------------
+# Dashboard 1: CPU / memory / disk
+# ---------------------------------------------------------------------
+- name: Deploy dashboard
+  ansible.builtin.template:
+    src: grafana/dashboards/cpu-memory-disk.json.j2
+    dest: /var/lib/grafana/dashboards/cpu-memory-disk.json
+    mode: "0644"
+    owner: grafana
+    group: grafana
+
+  notify: Restart grafana
+  tags: ["grafana", "dashboards"]
+
+# ---------------------------------------------------------------------
+# Dashboard 2: Network
+# ---------------------------------------------------------------------
+- name: Deploy dashboard — Network
+  ansible.builtin.template:
+    src: grafana/dashboards/network.json.j2
+    dest: /var/lib/grafana/dashboards/network.json
+    mode: "0644"
+    owner: grafana
+    group: grafana
+
+  notify: Restart grafana
+  tags: ["grafana", "dashboards"]
+
+# ---------------------------------------------------------------------
+# Dashboard 3: Services (scrape health of the local stack)
+# ---------------------------------------------------------------------
+- name: Deploy dashboard — Services
+  ansible.builtin.template:
+    src: grafana/dashboards/services.json.j2
+    dest: /var/lib/grafana/dashboards/services.json
+    mode: "0644"
+    owner: grafana
+    group: grafana
+
+  notify: Restart grafana
+  tags: ["grafana", "dashboards"]
+
+# Applies on Grafana's FIRST database initialisation only; after that,
+# the admin password is changed through the UI. Put the secret in
+# Ansible Vault rather than plaintext vars.
+- name: Set Grafana admin password
+  community.general.ini_file:
+    path: /etc/grafana.ini
+    section: security
+    option: admin_password
+    value: "{{ grafana_admin_password }}"
+    mode: "0640"
+    owner: root
+    group: grafana
+  no_log: true
+  notify: Restart grafana
+  tags: ["grafana"]
+
+- name: Enable and start grafana
+  ansible.builtin.service:
+    name: grafana
+    state: started
+    enabled: true
+  tags: ["grafana"]
