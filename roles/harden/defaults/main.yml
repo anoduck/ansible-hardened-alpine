@@ -49,3 +49,6 @@ harden_sysctl:
   fs.protected_hardlinks: 1
   fs.protected_fifos: 1
   fs.protected_regular: 2
+
+# --------------------------------------------------------------- sshd --
+harden_ssh_tunnel_users: []
