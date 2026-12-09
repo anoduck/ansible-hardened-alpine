@@ -6,7 +6,7 @@ global:
   smtp_auth_password: "{{ smtp_auth_password }}"
 
 route:
-  receiver: default
+  receiver: team
   group_by: ["alertname"]
   group_wait: {{ alert_group_wait }}
   group_interval: {{ alert_group_interval }}

@@ -29,6 +29,15 @@
   notify: Restart alertmanager
   tags: ["alerting"]
 
+- name: Disable Alertmanager clustering (single node)
+  ansible.builtin.lineinfile:
+    path: /etc/conf.d/alertmanager
+    regexp: '^alertmanager_args='
+    line: 'alertmanager_args="--cluster.listen-address="'
+    mode: "0644"
+  notify: Restart alertmanager
+  tags: ["alerting"]
+
 - name: Enable and start alertmanager
   ansible.builtin.service:
     name: alertmanager
