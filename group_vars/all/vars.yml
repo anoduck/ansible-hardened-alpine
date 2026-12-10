@@ -1,0 +1,4 @@
+---
+grafana_admin_password: "{{ vault_grafana_admin_password }}"
+smtp_auth_username: "{{ vault_smtp_auth_username }}"
+smtp_auth_password: "{{ vault_smtp_auth_password }}"
