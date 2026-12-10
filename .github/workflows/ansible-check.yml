@@ -20,6 +20,9 @@ jobs:
       - name: Install collections
         run: ansible-galaxy collection install community.general
 
+      - name: Dummy vault password (lint never decrypts)
+        run: echo ci-dummy > /tmp/vault-pass
+
       - name: Syntax check
         run: |
           for pb in hardened-alpine.yml alpine-monitoring.yml harden.yml; do
