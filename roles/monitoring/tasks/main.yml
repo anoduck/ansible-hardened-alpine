@@ -1,4 +1,14 @@
 ---
+- name: Refuse to deploy placeholder secrets
+  ansible.builtin.assert:
+    that:
+      - grafana_admin_password != "change-me-immediately"
+      - smtp_auth_password != "change-me-immediately"
+    fail_msg: "Set the secrets in group_vars/all/vault.yml"
+    quiet: true
+  no_log: true
+  tags: ["always"]
+
 - name: Monitoring packages
   community.general.apk:
     name:
