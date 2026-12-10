@@ -1,0 +1,15 @@
+---
+monitoring_packages:
+  - prometheus
+  - prometheus-node-exporter
+  - alertmanager
+  - grafana
+monitoring_node_exporter_service: node-exporter
+monitoring_alertmanager_service: alertmanager
+monitoring_grafana_service: grafana
+monitoring_alertmanager_config: /etc/alertmanager/alertmanager.yml
+monitoring_alertmanager_args_file: /etc/conf.d/alertmanager
+monitoring_alertmanager_args_var: alertmanager_args
+monitoring_node_exporter_args_file: /etc/conf.d/node-exporter
+monitoring_grafana_ini: /etc/grafana.ini
+monitoring_grafana_provisioning: /var/lib/grafana/provisioning

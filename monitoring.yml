@@ -59,7 +59,7 @@
 # ============================================================================
 
 - name: Harden Alpine host and deploy monitoring stack
-  hosts: alpine
+  hosts: alpine:debian
   become: true
   roles:
     - monitoring
