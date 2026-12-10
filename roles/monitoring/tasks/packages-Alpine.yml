@@ -1,0 +1,5 @@
+---
+- name: Monitoring packages
+  community.general.apk:
+    name: "{{ monitoring_packages }}"
+    state: present

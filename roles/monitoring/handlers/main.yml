@@ -1,12 +1,12 @@
 ---
 - name: Restart node-exporter
   ansible.builtin.service:
-    name: node-exporter
+    name: "{{ monitoring_node_exporter_service }}"
     state: restarted
 
 - name: Restart alertmanager
   ansible.builtin.service:
-    name: alertmanager
+    name: "{{ monitoring_alertmanager_service }}"
     state: restarted
 
 - name: Restart prometheus
@@ -16,5 +16,5 @@
 
 - name: Restart grafana
   ansible.builtin.service:
-    name: grafana
+    name: "{{ monitoring_grafana_service }}"
     state: restarted

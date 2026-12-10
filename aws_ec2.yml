@@ -5,7 +5,7 @@ filters:
   instance-state-name: running
 hostnames: [ip-address]
 groups:
-    debian: true
+  debian: true
 keyed_groups:
   - key: tags.Name
     prefix: tag

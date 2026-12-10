@@ -9,14 +9,12 @@
   no_log: true
   tags: ["always"]
 
-- name: Monitoring packages
-  community.general.apk:
-    name:
-      - prometheus
-      - "{{ node_exporter_package }}"
-      - "{{ alertmanager_package }}"
-      - grafana
-    state: present
+- name: Load OS-specific variables
+  ansible.builtin.include_vars: "{{ ansible_os_family }}.yml"
+  tags: ["always"]
+
+- name: Install monitoring packages
+  ansible.builtin.include_tasks: "packages-{{ ansible_os_family }}.yml"
   tags: ["packages"]
 
   # ==========================================================================
@@ -29,7 +27,7 @@
 - name: Configure Alertmanager
   ansible.builtin.template:
     src: alertmanager/alertmanager.yml.j2
-    dest: /etc/alertmanager/alertmanager.yml
+    dest: "{{ monitoring_alertmanager_config }}"
     mode: "0640"
     owner: prometheus
     group: prometheus
@@ -41,16 +39,16 @@
 
 - name: Disable Alertmanager clustering (single node)
   ansible.builtin.lineinfile:
-    path: /etc/conf.d/alertmanager
-    regexp: '^alertmanager_args='
-    line: 'alertmanager_args="--cluster.listen-address="'
+    path: "{{ monitoring_alertmanager_args_file }}"
+    regexp: '^{{ monitoring_alertmanager_args_var }}='
+    line: '{{ monitoring_alertmanager_args_var }}="--cluster.listen-address="'
     mode: "0644"
   notify: Restart alertmanager
   tags: ["alerting"]
 
 - name: Enable and start alertmanager
   ansible.builtin.service:
-    name: alertmanager
+    name: "{{ monitoring_alertmanager_service }}"
     state: started
     enabled: true
   tags: ["alerting"]
@@ -101,7 +99,7 @@
 # (all interfaces on :9100, which awall still blocks from the WAN zone).
 - name: Pin node_exporter listener (best effort)
   ansible.builtin.copy:
-    dest: /etc/conf.d/node-exporter
+    dest: "{{ monitoring_node_exporter_args_file }}"
     mode: "0644"
     owner: root
     group: root
@@ -113,7 +111,7 @@
 
 - name: Enable and start node_exporter
   ansible.builtin.service:
-    name: node-exporter
+    name: "{{ monitoring_node_exporter_service }}"
     state: started
     enabled: true
   tags: ["node_exporter"]
@@ -129,15 +127,15 @@
     owner: root
     group: grafana
   loop:
-    - /var/lib/grafana/provisioning/datasources
-    - /var/lib/grafana/provisioning/dashboards
+    - "{{ monitoring_grafana_provisioning }}/datasources"
+    - "{{ monitoring_grafana_provisioning }}/dashboards"
     - /var/lib/grafana/dashboards
   tags: ["grafana"]
 
 - name: Provision Prometheus datasource
   ansible.builtin.template:
     src: grafana/datasource.yaml.j2
-    dest: /var/lib/grafana/provisioning/datasources/prometheus.yaml
+    dest: "{{ monitoring_grafana_provisioning }}/datasources/prometheus.yaml"
     mode: "0644"
     owner: root
     group: grafana
@@ -148,7 +146,7 @@
 - name: Provision dashboard provider
   ansible.builtin.template:
     src: grafana/dashboard-provider.yaml.j2
-    dest: /var/lib/grafana/provisioning/dashboards/ansible.yaml
+    dest: "{{ monitoring_grafana_provisioning }}/dashboards/ansible.yaml"
     mode: "0644"
     owner: root
     group: grafana
@@ -203,7 +201,7 @@
 # Ansible Vault rather than plaintext vars.
 - name: Set Grafana admin password
   community.general.ini_file:
-    path: /etc/grafana.ini
+    path: "{{ monitoring_grafana_ini }}"
     section: security
     option: admin_password
     value: "{{ grafana_admin_password }}"
@@ -216,7 +214,7 @@
 
 - name: Enable and start grafana
   ansible.builtin.service:
-    name: grafana
+    name: "{{ monitoring_grafana_service }}"
     state: started
     enabled: true
   tags: ["grafana"]
